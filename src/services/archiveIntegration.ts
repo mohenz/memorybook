@@ -1,6 +1,7 @@
 import type { AuthChangeEvent } from '@supabase/supabase-js';
 import { ChecklistItem, Group, Note, NotificationSettings, Schedule, ScheduleRecurrence, ScheduleReminder, SchedulePriority, TodoItem, TodoStatus } from '../types';
 import { isSupabaseConfigured, supabase } from '../supabase/client';
+import { buildStorageKey } from '../utils/storageKey';
 
 const STORAGE_BUCKET = 'memorybook-files';
 const STORAGE_MARKER = 'memorybook-storage:';
@@ -427,8 +428,7 @@ export async function deleteTodo(userId: string, todoId: string) {
 
 async function uploadAsset(userId: string, folder: string, file: File) {
   const client = requireSupabase();
-  const safeName = file.name.replace(/[^\w.\-가-힣 ]/g, '_');
-  const storagePath = `${userId}/${folder}/${crypto.randomUUID()}_${safeName}`;
+  const storagePath = buildStorageKey(userId, folder, crypto.randomUUID(), file.name);
   const { error } = await client.storage.from(STORAGE_BUCKET).upload(storagePath, file, {
     contentType: file.type || 'application/octet-stream',
     upsert: false,

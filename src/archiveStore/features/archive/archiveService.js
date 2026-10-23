@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from '../../../supabase/client.ts';
 import { getFileCategory } from '../../core/fileTypes.js';
+import { buildStorageKey } from '../../../utils/storageKey.ts';
 
 const storageBucket = 'memorybook-files';
 
@@ -55,9 +56,8 @@ export function subscribeFiles(userId, onFiles, onError) {
 
 export async function uploadArchiveFile({ file, userId, onProgress }) {
   const client = requireSupabase();
-  const safeName = file.name.replace(/[^\w.\-가-힣 ]/g, '_');
   const fileId = crypto.randomUUID();
-  const storagePath = `${userId}/files/${fileId}_${safeName}`;
+  const storagePath = buildStorageKey(userId, 'files', fileId, file.name);
   onProgress?.(0);
   const { error: uploadError } = await client.storage.from(storageBucket).upload(storagePath, file, {
     contentType: file.type || 'application/octet-stream',
