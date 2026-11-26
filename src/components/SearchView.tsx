@@ -31,7 +31,7 @@ export default function SearchView({
         const lowerQuery = query.toLowerCase();
         return (
           note.title.toLowerCase().includes(lowerQuery) ||
-          note.content.toLowerCase().includes(lowerQuery)
+          stripMarkdown(note.content).toLowerCase().includes(lowerQuery)
         );
       })
       .sort((a, b) => {

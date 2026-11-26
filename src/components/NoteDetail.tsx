@@ -4,7 +4,7 @@ import { AnimatedX } from './animated-icons';
 import { Note, Group, TodoItem, TodoStatus } from '../types';
 import TodoItemCard from './TodoItemCard';
 import MemoryIcon from './MemoryIcon';
-import { renderMarkdownToHtml } from '../utils/markdown';
+import { renderNoteContentHtml } from '../utils/markdown';
 
 interface NoteDetailProps {
   note: Note | null;
@@ -86,7 +86,7 @@ export default function NoteDetail({
         <div className="prose prose-slate max-w-none [--tw-prose-body:var(--color-on-surface-variant)] [--tw-prose-headings:var(--color-on-background)] [--tw-prose-bold:var(--color-on-background)] [--tw-prose-lead:var(--color-on-surface-variant)] [--tw-prose-links:var(--color-primary)] [--tw-prose-counters:var(--color-outline)] [--tw-prose-bullets:var(--color-outline)] [--tw-prose-quotes:var(--color-on-background)] [--tw-prose-quote-borders:var(--color-outline-variant)] [--tw-prose-captions:var(--color-outline)] [--tw-prose-code:var(--color-on-background)] [--tw-prose-th-borders:var(--color-outline-variant)] [--tw-prose-td-borders:var(--color-outline-variant)] [--tw-prose-hr:var(--color-outline-variant)]">
           <div
             className="text-base leading-8 text-on-surface-variant font-medium"
-            dangerouslySetInnerHTML={{ __html: renderMarkdownToHtml(note.content) }}
+            dangerouslySetInnerHTML={{ __html: renderNoteContentHtml(note.content) }}
           />
 
           {/* Attached Image Grid (Hotlinks) */}

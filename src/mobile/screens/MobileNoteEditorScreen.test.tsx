@@ -38,14 +38,14 @@ describe('MobileNoteEditorScreen', () => {
     const markup = render(null);
 
     expect(markup).toContain('제목을 입력하세요');
-    expect(markup).toContain('내용을 입력하세요');
+    expect(markup).toContain('aria-label="서식 도구"');
   });
 
-  it('pre-fills the title and content fields for an existing note', () => {
+  // The rich text body only mounts in a browser, so only the title is checked here.
+  it('pre-fills the title field for an existing note', () => {
     const markup = render(buildNote());
 
     expect(markup).toContain('회의 아이디어');
-    expect(markup).toContain('본문 내용');
   });
 
   it('renders every group as a visible selection button', () => {

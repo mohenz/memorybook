@@ -283,7 +283,7 @@ export default function App() {
         const q = dashboardSearchQuery.toLowerCase();
         return (
           note.title.toLowerCase().includes(q) ||
-          note.content.toLowerCase().includes(q)
+          stripMarkdown(note.content).toLowerCase().includes(q)
         );
       })
       .sort((a, b) => {

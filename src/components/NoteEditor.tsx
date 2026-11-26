@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Note, Group } from '../types';
 import GroupButtonSelector from './GroupButtonSelector';
-import MarkdownToolbar from './MarkdownToolbar';
+import RichTextEditor from './RichTextEditor';
 import MemoryIcon from './MemoryIcon';
 
 interface NoteEditorProps {
@@ -28,7 +28,6 @@ export default function NoteEditor({
   const images = note?.images || [];
   const initialSnapshotRef = useRef('');
   const lastAutoSavedSnapshotRef = useRef('');
-  const contentTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   const buildNotePayload = (): Partial<Note> => ({
     title: title.trim() || '제목 없는 메모',
@@ -121,15 +120,12 @@ export default function NoteEditor({
       <div className="custom-scrollbar notebook-grid flex min-h-0 flex-1 flex-col overflow-y-auto p-3 md:p-4">
         <div className="mx-auto flex min-h-full w-full max-w-none flex-1 flex-col gap-6 rounded-xl border border-outline-variant/30 bg-surface-container-lowest/80 p-5 shadow-soft backdrop-blur-xs md:p-8">
           
-          {/* Core Content Textarea */}
-          <MarkdownToolbar textareaRef={contentTextareaRef} value={content} onChange={setContent} />
-          <textarea
-            ref={contentTextareaRef}
-            className="min-h-[40vh] w-full flex-1 resize-none border-none bg-transparent p-0 font-sans text-base leading-8 text-on-surface focus:outline-none focus:ring-0"
+          <RichTextEditor
+            key={note?.id ?? 'new'}
+            initialContent={note?.content || ''}
+            onChange={setContent}
             placeholder="여기에 내용을 입력하세요..."
-            style={{ lineHeight: '28px' }}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
+            className="text-base leading-7"
           />
 
         </div>
