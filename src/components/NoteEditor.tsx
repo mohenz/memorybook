@@ -12,6 +12,7 @@ interface NoteEditorProps {
   onAutoSave?: (noteData: Partial<Note>) => void;
   onCancel: () => void;
   onDirtyChange?: (dirty: boolean) => void;
+  onUploadImage?: (file: File) => Promise<string>;
 }
 
 export default function NoteEditor({
@@ -21,6 +22,7 @@ export default function NoteEditor({
   onAutoSave,
   onCancel,
   onDirtyChange,
+  onUploadImage,
 }: NoteEditorProps) {
   const [title, setTitle] = useState(note?.title || '');
   const [content, setContent] = useState(note?.content || '');
@@ -124,6 +126,7 @@ export default function NoteEditor({
             key={note?.id ?? 'new'}
             initialContent={note?.content || ''}
             onChange={setContent}
+            onUploadImage={onUploadImage}
             placeholder="여기에 내용을 입력하세요..."
             className="text-base leading-7"
           />

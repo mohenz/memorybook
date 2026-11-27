@@ -59,6 +59,7 @@ import {
   upsertNote,
   upsertSchedule,
   upsertTodo,
+  uploadMemoImage,
   uploadMemoProfileImage,
 } from './services/archiveIntegration';
 import { isSupabaseConfigured } from './supabase/client';
@@ -766,6 +767,7 @@ export default function App() {
           groups={groups}
           onSave={handleSaveNote}
           onAutoSave={handleAutoSaveNote}
+          onUploadImage={archiveUser ? (file) => uploadMemoImage(archiveUser.uid, file) : undefined}
           onCancel={() => {
             setNoteEditorDirty(false);
             draftNoteIdRef.current = null;
@@ -1103,6 +1105,7 @@ export default function App() {
               note={editingNote}
               groups={groups}
               onAutoSave={handleAutoSaveNote}
+              onUploadImage={archiveUser ? (file) => uploadMemoImage(archiveUser.uid, file) : undefined}
               onBack={() => {
                 draftNoteIdRef.current = null;
                 setPrefilledDate(null);

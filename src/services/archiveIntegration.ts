@@ -143,10 +143,31 @@ function storageValue(value: string) {
   return storageUrlMarkers.get(value) || value;
 }
 
+const IMG_SRC = /(<img\b[^>]*\bsrc=")([^"]+)(")/g;
+
+// Inline editor images are stored as `src="memorybook-storage:<path>"` and swapped for
+// signed URLs on load. A missing file only breaks that one image, never the whole load.
+// ponytail: signed URLs last 1h like `images`; re-sign on demand if long sessions show broken images.
+async function hydrateContentImages(content: string) {
+  const markers = [...new Set(Array.from(content.matchAll(IMG_SRC), (match) => match[2]))].filter((src) => src.startsWith(STORAGE_MARKER));
+  if (markers.length === 0) return content;
+  const urls = new Map(await Promise.all(markers.map(async (marker) => [marker, await resolveStorageValue(marker).catch(() => marker)] as const)));
+  return content.replace(IMG_SRC, (all, head: string, src: string, tail: string) => (urls.has(src) ? `${head}${urls.get(src)}${tail}` : all));
+}
+
+function persistContentImages(content: string) {
+  // The editor serializes `&` in attributes as `&amp;`; signed-URL lookups use the raw URL.
+  return content.replace(IMG_SRC, (all, head: string, src: string, tail: string) => {
+    const marker = storageUrlMarkers.get(src.replaceAll('&amp;', '&'));
+    return marker ? `${head}${marker}${tail}` : all;
+  });
+}
+
 async function hydrateNote(note: Note): Promise<Note> {
   try {
     return {
       ...note,
+      content: await hydrateContentImages(note.content || ''),
       images: await Promise.all(note.images.map((value) => resolveStorageValue(value, 'note-storage'))),
     };
   } catch (error) {
@@ -155,7 +176,7 @@ async function hydrateNote(note: Note): Promise<Note> {
 }
 
 function persistNote(note: Note): Note {
-  return { ...note, images: note.images.map(storageValue) };
+  return { ...note, content: persistContentImages(note.content || ''), images: note.images.map(storageValue) };
 }
 
 // --- Row <-> client type mapping. Every table is keyed by (user_id, id); rows always

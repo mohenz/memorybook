@@ -3,7 +3,7 @@ import createDOMPurify from 'dompurify';
 
 marked.setOptions({ breaks: true });
 
-type Sanitizer = { sanitize: (html: string) => string };
+type Sanitizer = { sanitize: (html: string, config?: { ADD_ATTR?: string[] }) => string };
 let purifier: Sanitizer | null = null;
 
 // dompurify's ESM entry sometimes resolves to the un-instantiated factory rather
@@ -38,7 +38,8 @@ export function renderNoteContentHtml(text: string): string {
   // absent here under Vitest's react-dom/server-based component tests, where
   // sanitization can't run anyway and isn't the thing under test.
   if (typeof window === 'undefined') return html;
-  return getPurifier().sanitize(html);
+  // Keep the editor's target="_blank" (it also adds rel="noopener noreferrer") so links don't navigate away from the app.
+  return getPurifier().sanitize(html, { ADD_ATTR: ['target'] });
 }
 
 const HTML_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' };

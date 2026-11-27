@@ -2,13 +2,17 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
+import TiptapImage from '@tiptap/extension-image';
+import { useRef, useState } from 'react';
 import {
   Bold,
   CheckSquare,
   Code,
   Heading1,
   Heading2,
+  ImagePlus,
   Italic,
+  Link2,
   List,
   ListOrdered,
   LucideIcon,
@@ -27,6 +31,27 @@ interface RichTextEditorProps {
   onChange: (html: string) => void;
   placeholder: string;
   className?: string;
+  // Uploads an image and resolves to a displayable URL. The image button is hidden without it.
+  onUploadImage?: (file: File) => Promise<string>;
+}
+
+function promptLink(editor: Editor) {
+  const current = editor.getAttributes('link').href as string | undefined;
+  const url = window.prompt('링크 주소를 입력하세요 (비우면 링크 해제)', current || 'https://');
+  if (url === null) return;
+  const input = url.trim();
+  if (!input || input === 'https://') {
+    editor.chain().focus().extendMarkRange('link').unsetLink().run();
+    return;
+  }
+  // Only web, mail and phone links; anything else (e.g. "example.com", "javascript:") gets https:// prepended.
+  const href = /^(https?:\/\/|mailto:|tel:)/i.test(input) ? input : `https://${input}`;
+  // Selected text becomes the link; with nothing selected, the URL itself is inserted as the link text.
+  if (editor.state.selection.empty && !editor.isActive('link')) {
+    editor.chain().focus().insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] }).run();
+  } else {
+    editor.chain().focus().extendMarkRange('link').setLink({ href }).run();
+  }
 }
 
 type ToolbarButton = {
@@ -56,12 +81,17 @@ const BUTTONS: (ToolbarButton | 'divider')[] = [
   'divider',
   { key: 'quote', icon: Quote, label: '인용', run: (e) => e.chain().focus().toggleBlockquote().run(), isActive: (e) => e.isActive('blockquote') },
   { key: 'code', icon: Code, label: '코드 블록', run: (e) => e.chain().focus().toggleCodeBlock().run(), isActive: (e) => e.isActive('codeBlock') },
+  { key: 'link', icon: Link2, label: '링크', run: promptLink, isActive: (e) => e.isActive('link') },
   { key: 'hr', icon: Minus, label: '구분선', run: (e) => e.chain().focus().setHorizontalRule().run() },
 ];
 
 const TOOLBAR_BUTTONS = BUTTONS.filter((b): b is ToolbarButton => b !== 'divider');
 
-function Toolbar({ editor }: { editor: Editor | null }) {
+type ImageInserter = (files: File[]) => Promise<void>;
+
+function Toolbar({ editor, insertImages, uploading }: { editor: Editor | null; insertImages?: ImageInserter; uploading: boolean }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Re-render only when button states change, not on every keystroke.
   const state = useEditorState({
     editor,
@@ -97,14 +127,55 @@ function Toolbar({ editor }: { editor: Editor | null }) {
           </button>
         );
       })}
+      {insertImages && (
+        <>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={!editor || uploading}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-primary disabled:opacity-40"
+            title={uploading ? '이미지 업로드 중' : '이미지'}
+            aria-label="이미지"
+          >
+            <ImagePlus className="h-4 w-4" />
+          </button>
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
+              insertImages(Array.from(e.target.files ?? []));
+              e.target.value = '';
+            }} />
+        </>
+      )}
     </div>
   );
 }
 
-export default function RichTextEditor({ initialContent, onChange, placeholder, className = '' }: RichTextEditorProps) {
+export default function RichTextEditor({ initialContent, onChange, placeholder, className = '', onUploadImage }: RichTextEditorProps) {
+  const [uploading, setUploading] = useState(false);
+
+  const insertImages: ImageInserter = async (files) => {
+    const images = files.filter((file) => file.type.startsWith('image/'));
+    if (!editor || !onUploadImage || images.length === 0) return;
+    setUploading(true);
+    try {
+      for (const file of images) {
+        const src = await onUploadImage(file);
+        editor.chain().focus().setImage({ src, alt: file.name }).run();
+      }
+    } catch (error) {
+      console.error('[MEMOry image upload]', error);
+      window.alert('이미지를 업로드하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      setUploading(false);
+    }
+  };
+  // The editor's paste handler is created once; read the latest inserter through a ref.
+  const insertImagesRef = useRef<ImageInserter | null>(null);
+  insertImagesRef.current = onUploadImage ? insertImages : null;
+
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ link: { openOnClick: false } }),
+      StarterKit.configure({ link: { openOnClick: false, defaultProtocol: 'https' } }),
+      TiptapImage,
       TaskList,
       TaskItem.configure({ nested: true }),
       Placeholder.configure({ placeholder }),
@@ -114,6 +185,15 @@ export default function RichTextEditor({ initialContent, onChange, placeholder, 
     immediatelyRender: false,
     editorProps: {
       attributes: { class: `rich-text-editor prose prose-slate max-w-none focus:outline-none ${className}`, 'aria-label': '메모 내용' },
+      // Clipboard image files (screenshots, copied images) are uploaded; text/HTML pastes fall through.
+      handlePaste: (_view, event) => {
+        const files = Array.from(event.clipboardData?.files ?? []).filter((file) => file.type.startsWith('image/'));
+        const insert = insertImagesRef.current;
+        if (files.length === 0 || !insert) return false;
+        event.preventDefault();
+        void insert(files);
+        return true;
+      },
     },
     // An emptied document still serializes as "<p></p>"; store '' so empty-note checks keep working.
     onUpdate: ({ editor: e }) => onChange(e.isEmpty ? '' : e.getHTML()),
@@ -121,7 +201,7 @@ export default function RichTextEditor({ initialContent, onChange, placeholder, 
 
   return (
     <>
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} insertImages={onUploadImage ? insertImages : undefined} uploading={uploading} />
       <EditorContent editor={editor} className="flex min-h-0 flex-1 flex-col [&>.ProseMirror]:flex-1" />
     </>
   );

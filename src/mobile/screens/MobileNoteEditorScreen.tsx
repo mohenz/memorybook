@@ -9,6 +9,7 @@ interface MobileNoteEditorScreenProps {
   groups: Group[];
   onAutoSave: (fields: Partial<Note>) => void;
   onBack: () => void;
+  onUploadImage?: (file: File) => Promise<string>;
 }
 
 const AUTOSAVE_DELAY_MS = 1200;
@@ -21,7 +22,7 @@ function formatUpdatedAt() {
   );
 }
 
-export default function MobileNoteEditorScreen({ note, groups, onAutoSave, onBack }: MobileNoteEditorScreenProps) {
+export default function MobileNoteEditorScreen({ note, groups, onAutoSave, onBack, onUploadImage }: MobileNoteEditorScreenProps) {
   const [title, setTitle] = useState(note?.title || '');
   const [content, setContent] = useState(note?.content || '');
   const [groupId, setGroupId] = useState(note?.groupId || groups[0]?.id || '');
@@ -97,6 +98,7 @@ export default function MobileNoteEditorScreen({ note, groups, onAutoSave, onBac
           key={note?.id ?? 'new'}
           initialContent={note?.content || ''}
           onChange={setContent}
+          onUploadImage={onUploadImage}
           placeholder="내용을 입력하세요"
           className="prose-sm"
         />

@@ -261,3 +261,11 @@ body,
 .prose:not(.rich-text-editor) ul[data-type="taskList"] input {
   pointer-events: none;
 }
+.rich-text-editor img.ProseMirror-selectednode {
+  outline: 2px solid var(--color-primary);
+}
+.prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+}
